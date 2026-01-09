@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pet Hatchers Tycoon v4</title>
+<style>
+body { font-family: Arial; background:#1e1e2f; color:white; padding:20px }
+h1{color:#ffd700}
+button{padding:8px;margin:4px;border-radius:8px;border:none;cursor:pointer}
+.panel{background:#2b2b40;padding:15px;border-radius:12px;margin-bottom:15px}
+.pet{background:#3a3a5c;padding:6px;margin:4px;border-radius:6px}
+#inventory{background:#2b2b40;padding:10px;border-radius:12px}
+.egg-plot{width:50px;height:50px;border-radius:50%;display:inline-block;margin:5px;position:relative;animation:drop 1s ease-in}
+@keyframes drop{0%{top:-60px}100%{top:0}}
+</style>
+</head>
+<body>
+
+<h1>🐾 Pet Hatchers Tycoon v4</h1>
+<h2>💰 Money: <span id="moneySpan">0</span></h2>
+<h3>💵 Money / sec: <span id="mpsSpan">0</span></h3>
+<h4>⏳ Shop Restock In: <span id="timer">6:00:00</span></h4>
+
+<div class="panel"><h2>🏪 Egg Shop</h2><div id="shopEggs"></div></div>
+<div class="panel"><h2>🐶 Your Pets</h2><div id="petsDiv"></div></div>
+<div class="panel"><h2>🎒 Inventory</h2><div id="inventory"></div></div>
+<div class="panel"><h2>💸 Sell Shop</h2><div id="sellPets"></div></div>
+<div class="panel"><h2>💾 Save</h2><button onclick="saveGame()">Save Game</button></div>
+
+<script>
+let money=100,pets=[],restockTime=21600;
+
+const petValues={Common:20,Uncommon:50,Rare:150,Epic:400,Legendary:1200,Mythic:3000,Divine:8000};
+
+const eggTypes={
+Basic:{cost:50,rarities:[{n:'Common',c:60,m:1},{n:'Uncommon',c:30,m:2},{n:'Rare',c:10,m:5}]},
+Forest:{cost:120,rarities:[{n:'Uncommon',c:50,m:3},{n:'Rare',c:35,m:7},{n:'Epic',c:15,m:15}]},
+Ocean:{cost:300,rarities:[{n:'Rare',c:50,m:10},{n:'Epic',c:35,m:20},{n:'Legendary',c:15,m:60}]},
+Sky:{cost:800,rarities:[{n:'Epic',c:50,m:25},{n:'Legendary',c:35,m:80},{n:'Mythic',c:15,m:200}]},
+Cosmic:{cost:2500,rarities:[{n:'Legendary',c:50,m:150},{n:'Mythic',c:35,m:400},{n:'Divine',c:15,m:1000}]}
+};
+
+const petNames={
+Common:['Dog','Cat','Bunny','Mouse'],
+Uncommon:['Fox','Deer','Owl','Frog'],
+Rare:['Wolf','Tiger','Shark','Bear'],
+Epic:['Phoenix','Unicorn','Griffin'],
+Legendary:['Dragon','Hydra','Leviathan'],
+Mythic:['Void Serpent','Star Golem'],
+Divine:['Celestial Dragon','Angel Phoenix']
+};
+
+const rand=a=>a[Math.floor(Math.random()*a.length)];
+const getR=l=>{let r=Math.random()*100,t=0;for(let x of l){t+=x.c;if(r<=t)return x}return l[0]};
+
+function addEgg(t){const d=document.createElement('div');d.className='egg-plot';d.onclick=()=>{hatchEgg(t);d.remove()};inventory.appendChild(d)}
+function hatchEgg(t){let e=eggTypes[t];if(money<e.cost)return;money-=e.cost;let r=getR(e.rarities);pets.push({name:rand(petNames[r.n]),rarity:r.n,mps:r.m});updateUI()}
+function sellPet(i){money+=petValues[pets[i].rarity];pets.splice(i,1);updateUI()}
+
+function saveGame(){localStorage.setItem('phSave',JSON.stringify({money,pets,restockTime}))}
+
+function restockShop(){
+shopEggs.innerHTML='';
+let keys=Object.keys(eggTypes);
+let b=document.createElement('button');
+b.textContent='Basic Egg (50)';
+b.onclick=()=>addEgg('Basic');
+shopEggs.appendChild(b);
+let count=Math.floor(Math.random()*4)+2;
+for(let i=0;i<count;i++){
+ let k=rand(keys.filter(x=>x!='Basic'));
+ let btn=document.createElement('button');
+ btn.textContent=k+' Egg ('+eggTypes[k].cost+')';
+ btn.onclick=()=>addEgg(k);
+ shopEggs.appendChild(btn);
+}
+restockTime=21600;
+}
+
+function updateUI(){
+moneySpan.textContent=Math.floor(money);
+petsDiv.innerHTML='';sellPets.innerHTML='';
+pets.forEach((p,i)=>{
+petsDiv.innerHTML+=`<div class='pet'>${p.name} | ${p.rarity} | +${p.mps}/s</div>`;
+sellPets.innerHTML+=`<div class='pet'>${p.name} <button onclick='sellPet(${i})'>Sell</button></div>`;
+});
+}
+
+setInterval(()=>{
+money+=pets.reduce((s,p)=>s+p.mps,0);
+restockTime--;
+if(restockTime<=0)restockShop();
+let h=Math.floor(restockTime/3600),m=Math.floor((restockTime%3600)/60),s=restockTime%60;
+timer.textContent=`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+updateUI();
+},1000);
+
+restockShop();updateUI();
+</script>
+</body>
+</html>
